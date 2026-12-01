@@ -347,7 +347,7 @@ class Casador:
         return None
     def partes(self, fz, pa, pq):
         sp = sem_sufixo(pq)
-        ordem = ([pq] if not sp else []) + [pa, sp]
+        ordem = [pq, pa, sp]   # o nome exato do piquete vem sempre primeiro ('04a' do CP = '4A' do mapa)
         for nome in ordem:
             if nome and (r := self._um(fz, nome)): return r
         for nome in (sp or pq, pa):
