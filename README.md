@@ -64,7 +64,7 @@ Clicar num pasto, no mapa ou na lista, seleciona o pasto. O nome dele aparece no
 |---|---|---|---|
 | ypoti | Ypoti | 66 pastos (blocos A e C) + limite legal | 01/06/2026 |
 | lusipar | Lusipar | 71 pastos (Lusipar, Lusipar 1, Lusipar 2) | 01/06/2026 |
-| santa-clara | Santa Clara | 33 piquetes + área nova B16–B31 | 01/06/2026 |
+| santa-clara | Santa Clara | 46 piquetes (área nova dividida em B16–B27 e B28 Hasta B31) | 01/06/2026 |
 | ybypora | Ybypora | 37 piquetes | 01/06/2026 |
 | oro-verde | Oro Verde | 15 piquetes | 01/06/2026 |
 | yby-pyta | Yby Pytá (Cafetalera) | 21 pastos | 01/06/2026 |
