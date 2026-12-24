@@ -53,7 +53,8 @@
       "geojson": "config/la-esperanza_obras.geojson",
       "inicio": "2026-10-01",
       "limiar_solo": 0.35,
-      "limiar_verde": 0.55,
+      "limiar_trabalho": 0.70,
+      "limiar_verde": 0.75,
       "min_limpo": 0.9
     }
   },

@@ -288,7 +288,7 @@ body.locked .top,body.locked main{visibility:hidden}
       <div class="card" id="obcard">
         <div class="hdr"><b>Avanço das áreas de trabalho</b><span class="muted" id="obinfo"></span></div>
         <div class="chart" id="obchart"></div>
-        <div class="tw"><table><thead><tr><th>Área</th><th></th><th>ha</th><th title="Área que já apareceu como solo exposto desde o início do trabalho">Trabalhado</th><th title="Parte da área com solo exposto nesta imagem">Solo agora</th><th title="Área já trabalhada que voltou a ficar verde (NDVI ≥ 0,55)">Verde de novo</th></tr></thead><tbody id="obtb"></tbody></table></div>
+        <div class="tw"><table><thead><tr><th>Área</th><th></th><th>ha</th><th title="Área já trabalhada desde o início: NDVI abaixo de 0,70 em duas leituras seguidas sem nuvem, ou solo exposto (NDVI abaixo de 0,35)">Trabalhado</th><th title="Parte da área com NDVI abaixo de 0,70 nesta imagem">Baixo agora</th><th title="Área já trabalhada que voltou a ficar verde (NDVI ≥ 0,75)">Verde de novo</th></tr></thead><tbody id="obtb"></tbody></table></div>
         <div class="muted" id="obnota"></div>
       </div>
     </section>
@@ -468,7 +468,7 @@ const OBCOL=['#d81b60','#f57c00','#8e24aa','#00897b','#3949ab','#6d4c41'];
 function OBC(a){const i=(D.obras?.areas||[]).indexOf(a);return OBCOL[(i<0?5:i)%OBCOL.length]}
 function obAt(k,d){const s=D.obras.serie[k];if(!s)return null;let b=null;for(const r of s){if(r[0]<=d)b=r;else break}return b}
 const pct=v=>v==null?'–':v.toLocaleString('pt-BR',{maximumFractionDigits:v<10?1:0})+'%';
-function obTip(p){const r=obAt(p.id,cur()?.data||'9');return `<b>${p.area} · ${p.nome}</b><br>${fmt(p.ha,1)} ha<br>trabalhado ${pct(r?r[1]:null)}${r?` (${fmt(p.ha*r[1]/100,0)} ha)`:''}<br>solo agora ${pct(r?r[2]:null)} · verde de novo ${pct(r?r[3]:null)}`}
+function obTip(p){const r=obAt(p.id,cur()?.data||'9');return `<b>${p.area} · ${p.nome}</b><br>${fmt(p.ha,1)} ha<br>trabalhado ${pct(r?r[1]:null)}${r?` (${fmt(p.ha*r[1]/100,0)} ha)`:''}<br>baixo agora ${pct(r?r[2]:null)} · verde de novo ${pct(r?r[3]:null)}`}
 function drawObras(){
   if(!OBJ||!D.obras)return;const d=cur()?.data;if(!d)return;const O=D.obras;
   const haA={};for(const u of O.unidades)haA[u.area]=(haA[u.area]||0)+u.ha;const haT=Object.values(haA).reduce((a,b)=>a+b,0);
@@ -479,9 +479,12 @@ function drawObras(){
   h+=row('_total','<b>Total</b>',haT,'','','');
   $('#obtb').innerHTML=h;
   const rt=obAt('_total',d);$('#obinfo').textContent=rt?`${fmt(haT*rt[1]/100,0)} de ${fmt(haT,0)} ha trabalhados até ${fdate(rt[0])}`:'';
-  $('#obnota').textContent=`Trabalhado = já apareceu como solo exposto (NDVI < ${String(O.limiares?.solo??0.35).replace('.',',')}) desde ${fdate(O.inicio)}, sem contar o que já era solo antes (estradas, currais, aguadas). Só entram imagens com ≥ 90% da fazenda sem nuvem. Clique numa área para ver as subáreas; ligue "Áreas de trabalho" em Camadas para vê-las no mapa.`;
-  if($('#obr').checked&&map.getZoom()>=13)for(const f of OBJ.features){const r=obAt(f.properties.id,d);const c=L.geoJSON(f).getBounds().getCenter();
-    labels.addLayer(L.tooltip({permanent:true,direction:'center',className:'lbl'}).setLatLng(c).setContent(`<span style="color:${OBC(f.properties.area)};background:#fff;padding:0 3px;border-radius:3px;text-shadow:none">${f.properties.nome} · ${pct(r?r[1]:0)}</span>`))}
+  const lim=x=>String(x).replace('.',',');const LT=O.limiares?.trabalho??0.7,LS=O.limiares?.solo??0.35,LV=O.limiares?.verde??0.75;
+  $('#obnota').textContent=`Trabalhado = desde ${fdate(O.inicio)}, ficou com NDVI abaixo de ${lim(LT)} em duas leituras seguidas sem nuvem (o pasto intocado fica perto de 0,90) ou apareceu como solo exposto (NDVI abaixo de ${lim(LS)}). Não contam o que já era baixo antes do início (estradas, currais, aguadas, mata rala) nem faixas com menos de uns 30 m de largura (estradas e aceiros). Baixo agora = NDVI abaixo de ${lim(LT)} nesta imagem. Verde de novo = já trabalhado e com NDVI de ${lim(LV)} ou mais. Clique numa área para ver as subáreas; ligue "Áreas de trabalho" em Camadas para vê-las no mapa.`;
+  // no mapa, um rótulo por área (não por subárea), no centro da maior subárea dela
+  if($('#obr').checked&&map.getZoom()>=12.5)for(const a of O.areas){const fs=OBJ.features.filter(f=>f.properties.area===a);if(!fs.length)continue;
+    const big=fs.reduce((m,f)=>(f.properties.ha||0)>(m.properties.ha||0)?f:m,fs[0]);const r=obAt(a,d);const c=L.geoJSON(big).getBounds().getCenter();
+    labels.addLayer(L.tooltip({permanent:true,direction:'center',className:'lbl'}).setLatLng(c).setContent(`<span style="color:${OBC(a)};background:#fff;padding:1px 4px;border-radius:3px;text-shadow:none;font-weight:600">${a} · ${pct(r?r[1]:0)}</span>`))}
   const keys=[...O.areas,'_total'];const all=keys.flatMap(k=>(O.serie[k]||[]).map(r=>r[0]));if(!all.length){$('#obchart').innerHTML='';return}
   const t=x=>new Date(x+'T12:00:00Z').getTime();const ta=Math.min(...all.map(t)),tb=Math.max(...all.map(t));
   const hi=Math.max(10,Math.ceil(Math.max(...keys.flatMap(k=>(O.serie[k]||[]).map(r=>r[1])))/10)*10);
@@ -579,7 +582,7 @@ async function exportar(tipo){
     for(const f of GJ.features)for(const r of (D.serie[f.properties.id]||[]))L.push([D.fazenda,f.properties.retiro,f.properties.nome,csvN(f.properties.area_ha),r[0],csvN(r[1]),csvN(r[2]),csvN(r[3]),csvN(r[4])]);
     csv(`ndvi_serie_${FKEY}.csv`,L)}
   if(tipo==='obras'&&D.obras){const O=D.obras;const ha={};for(const u of O.unidades){ha[u.id]=u.ha;ha[u.area]=(ha[u.area]||0)+u.ha;ha._total=(ha._total||0)+u.ha}
-    const L=[['unidade','area_ha','data','trabalhado_pct','trabalhado_ha','solo_exposto_agora_pct','verde_de_novo_pct','fracao_sem_nuvem']];
+    const L=[['unidade','area_ha','data','trabalhado_pct','trabalhado_ha','ndvi_baixo_agora_pct','verde_de_novo_pct','fracao_sem_nuvem']];
     for(const [k,s] of Object.entries(O.serie))for(const r of s)L.push([k==='_total'?'Total':k,csvN(ha[k]),r[0],csvN(r[1]),csvN(ha[k]*r[1]/100),csvN(r[2]),csvN(r[3]),csvN(r[4])]);
     csv(`avanco_areas_trabalho_${FKEY}.csv`,L)}
 }
